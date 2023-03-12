@@ -33,19 +33,22 @@ async function initMap() {
     const place = entry[0];
     const votes = entry[1];
 
-    const co = await getLatLng(place);
+    try {
+      const co = await getLatLng(place);
 
-    let marker = new google.maps.Marker({
-      position: co,
-      map: map,
-    });
+      let marker = new google.maps.Marker({
+        position: co,
+        map: map,
+      });
 
-    bounds.extend(co);
-
-    let infowindow = new google.maps.InfoWindow({
-      content: `<font color="green">${place}, ${votes}</font> `,
-    });
-    google.maps.event.addListener(marker, 'click', () => infowindow.open(map, marker));
+      bounds.extend(co);
+      let infowindow = new google.maps.InfoWindow({
+        content: `<font color="green">${place}, ${votes}</font> `,
+      });
+      google.maps.event.addListener(marker, 'click', () => infowindow.open(map, marker));
+    } catch (e) {
+      continue;
+    }
   }
 
   map.fitBounds(bounds);

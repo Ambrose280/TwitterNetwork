@@ -11,13 +11,13 @@ main_list_id = "815723390048866304"
 
 auth = tweepy.OAuthHandler(secrets.consumer_key, secrets.consumer_secret)
 auth.set_access_token(secrets.access_token, secrets.access_token_secret)
-api = tweepy.API(auth, wait_on_rate_limit=True, wait_on_rate_limit_notify=True)
-myfriends = api.friends(count=200)
+api = tweepy.API(auth, wait_on_rate_limit=True)
+myfriends = api.get_friends(count=200)
 
 
-def remove_least_followed_N_from_list( n=100):
+def remove_least_followed_N_from_list(n=100):
 
-    list = api.list_members(list_id=main_list_id, count=5000)
+    list = api.get_list_members(list_id=main_list_id, count=5000)
 
     sorted_list = sorted(list, key=lambda x: x.followers_count)
     print("list size:", len(sorted_list))
@@ -27,10 +27,10 @@ def remove_least_followed_N_from_list( n=100):
         print(
             f'removing {user.name} @{user.screen_name} with {user.followers_count} followers')
         api.remove_list_member(
-            list_id=main_list_id, id=user.id)
+            list_id=main_list_id, user_id=user.id)
 
 
-def addlocations(thelist, locations,mutes):
+def addlocations(thelist, locations, mutes):
 
     for member in thelist:
 
@@ -40,7 +40,8 @@ def addlocations(thelist, locations,mutes):
         location = member.location
         if location != '':
             fulllocation = "\'" + location + "\'"
-            all_locations = re.split(r', | \/ | \ | \\ | & | \+ | and |\|', location)
+            all_locations = re.split(
+                r', | \/ | \ | \\ | & | \+ | and |\| | ·', location)
             if len(all_locations) > 1:
                 all_locations.append(fulllocation)
             for l in all_locations:
@@ -48,12 +49,13 @@ def addlocations(thelist, locations,mutes):
                     continue
                 l = l.strip()
 
-                if len(l)>3:
+                if len(l) > 3:
                     # if it's a full word, then standarise its case
-                    l=l.lower().capitalize()
+                    l = l.lower().capitalize()
                     # else it's probably an abbreviation, so uppercase
                     # it
-                else: l = l.upper()
+                else:
+                    l = l.upper()
 
                 if l in locations:
                     locations[l] += 1
@@ -66,24 +68,22 @@ def addlocations(thelist, locations,mutes):
 def get_popular_friends_locations():
     locations = {}
 
-    main_list = api.list_members(list_id=main_list_id, count=5000)
+    main_list = api.get_list_members(list_id=main_list_id, count=5000)
 
-    mutes = api.mutes_ids()
+    mutes = api.get_muted_ids()
 
-    locations = addlocations(main_list, locations,mutes)
-    locations = addlocations(myfriends, locations,mutes)
+    locations = addlocations(main_list, locations, mutes)
+    locations = addlocations(myfriends, locations, mutes)
 
-    locations = {k: v for k, v in locations.items() if v > locations['Worldwide']}
+    locations = {k: v for k, v in locations.items() if v >=
+                 locations['Berlin']}
     mostcommon = sorted(locations.items(),
                         key=operator.itemgetter(1), reverse=True)
 
-    with open('./toplocations.json', 'w') as fp:
+    with open('./toplocations.json', 'w', encoding='utf8') as fp:
         json.dump(mostcommon, fp)
     os.system('code ./toplocations.json')
 
 
-
-remove_least_followed_N_from_list(5)
-
-
+# remove_least_followed_N_from_list(1)
 get_popular_friends_locations()
